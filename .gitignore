@@ -9,6 +9,7 @@
 
 # TypeScript
 **/*.tsbuildinfo
+**/next-env.d.ts
 
 # Test and coverage output
 **/coverage/
