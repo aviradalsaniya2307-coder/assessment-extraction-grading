@@ -31,12 +31,15 @@ export async function processAssessment(
     }
 
     // Run independent extraction in parallel
-    const [questionResult, answerResult] =
-      await Promise.all([
-        extractQuestions(questionPaper),
+    // const [questionResult, answerResult] =
+    //   await Promise.all([
+    //     extractQuestions(questionPaper),
 
-        extractAnswers(answerSheet),
-      ]);
+    //     extractAnswers(answerSheet),
+    //   ]);
+
+    const questionResult = await extractQuestions(questionPaper);
+    const answerResult = await extractAnswers(answerSheet);
 
     // Mapping depends on extraction
     const mappingResult =
