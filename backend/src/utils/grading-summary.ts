@@ -29,15 +29,7 @@ export function calculateGradingSummary(
     }
   }
 
-  const percentage =
-    totalPossible > 0
-      ? Number(
-          (
-            (totalAwarded / totalPossible) *
-            100
-          ).toFixed(2)
-        )
-      : null;
+  const percentage = totalPossible > 0 ? Number(((totalAwarded / totalPossible) * 100).toFixed(2)) : null;
 
   return {
     totalAwarded,

@@ -27,73 +27,26 @@ export default function SidebarFull() {
         md:flex
       "
     >
-      {/* Logo */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-[11px]">
-          <div
-            className="
-              flex h-[43px] w-[43px]
-              items-center justify-center
-              rounded-[9px]
-              bg-[#292929]
-            "
-          >
-            <span className="text-[26px] font-[800] text-white">
-              V
-            </span>
+          <div className="flex h-[43px] w-[43px] items-center justify-center rounded-[9px] bg-[#292929]">
+            <span className="text-[26px] font-[800] text-white">V</span>
           </div>
 
-          <span
-            className="
-              text-[24px]
-              font-[700]
-              tracking-[-1px]
-              text-[#262626]
-            "
-          >
-            VedaAI
-          </span>
+          <span className="text-[24px] font-[700] tracking-[-1px] text-[#262626]">VedaAI</span>
         </div>
 
-        <PanelLeftClose
-          size={19}
-          strokeWidth={1.8}
-          className="text-[#777]"
-        />
+        <PanelLeftClose size={19} strokeWidth={1.8} className="text-[#777]" />
       </div>
 
-      {/* AI Teacher Toolkit */}
       <button
         type="button"
-        className="
-          mt-[62px]
-          flex h-[48px]
-          w-full
-          items-center
-          justify-center
-          gap-[10px]
-          rounded-full
-          border-[3px]
-          border-[#ff744f]
-          bg-[#303030]
-          text-[16px]
-          font-[500]
-          leading-none
-          text-white
-          shadow-[0_6px_15px_rgba(0,0,0,0.10)]
-        "
+        className="mt-[62px] flex h-[48px] w-full items-center justify-center gap-[10px] rounded-full border-[3px] border-[#ff744f] bg-[#303030] text-[16px] font-[500] leading-none text-white shadow-[0_6px_15px_rgba(0,0,0,0.10)]"
       >
-        <Sparkles
-          size={19}
-          strokeWidth={1.8}
-        />
-
-        <span className="whitespace-nowrap">
-          AI Teacher&apos;s Toolkit
-        </span>
+        <Sparkles size={19} strokeWidth={1.8} />
+        <span className="whitespace-nowrap">Teacher Toolkit</span>
       </button>
 
-      {/* Navigation */}
       <nav className="mt-[52px] space-y-[8px]">
         <NavItem
           icon={
@@ -147,7 +100,6 @@ export default function SidebarFull() {
         />
       </nav>
 
-      {/* Bottom */}
       <div className="mt-auto">
         <NavItem
           icon={
@@ -159,19 +111,7 @@ export default function SidebarFull() {
           label="Settings"
         />
 
-        {/* School Card */}
-        <div
-          className="
-            mt-[14px]
-            flex
-            items-center
-            gap-[12px]
-            rounded-[14px]
-            bg-[#f0f0f0]
-            px-[13px]
-            py-[14px]
-          "
-        >
+        <div className="mt-[14px] flex items-center gap-[12px] rounded-[14px] bg-[#f0f0f0] px-[13px] py-[14px]">
           <div
             className="
               flex h-[45px] w-[45px]

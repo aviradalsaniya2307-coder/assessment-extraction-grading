@@ -1,54 +1,23 @@
 "use client";
 
-import {
-  useEffect,
-} from "react";
-
-import {
-  useRouter,
-} from "next/navigation";
-
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import AssessmentResult from "@/components/AssessmentResult";
-
-import {
-  useAssessment,
-} from "@/context/AssessmentContext";
+import { useAssessment } from "@/context/AssessmentContext";
 
 export default function AssessmentPage() {
-  const router =
-    useRouter();
-
-  const {
-    result,
-    answerSheet,
-  } = useAssessment();
+  const router = useRouter();
+  const { result, answerSheet } = useAssessment();
 
   useEffect(() => {
-    if (
-      !result ||
-      !answerSheet
-    ) {
+    if (!result || !answerSheet) {
       router.replace("/");
     }
-  }, [
-    result,
-    answerSheet,
-    router,
-  ]);
+  }, [result, answerSheet, router]);
 
-  if (
-    !result ||
-    !answerSheet
-  ) {
+  if (!result || !answerSheet) {
     return null;
   }
 
-  return (
-    <AssessmentResult
-      data={result}
-      answerSheetFile={
-        answerSheet
-      }
-    />
-  );
+  return <AssessmentResult data={result} answerSheetFile={answerSheet} />;
 }

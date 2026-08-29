@@ -53,54 +53,32 @@ Return one mapping entry for every student answer.
 
   const response = await ai.models.generateContent({
     model: "gemini-3.5-flash-lite",
-
     contents: prompt,
-
     config: {
       responseMimeType: "application/json",
-
       responseSchema: {
         type: "object",
-
         properties: {
           mappings: {
             type: "array",
-
             items: {
               type: "object",
-
               properties: {
-                answerId: {
-                  type: "string",
-                },
-
-                questionId: {
-                  type: ["string", "null"],
-                },
-
-                confidence: {
-                  type: "number",
-                },
+                answerId: { type: "string" },
+                questionId: { type: ["string", "null"] },
+                confidence: { type: "number" },
               },
-
-              required: [
-                "answerId",
-                "questionId",
-                "confidence",
-              ],
+              required: ["answerId", "questionId", "confidence"],
             },
           },
         },
-
         required: ["mappings"],
       },
     },
   });
 
   if (!response.text) {
-    throw new Error(
-      "Gemini returned empty semantic mapping"
-    );
+    throw new Error("Gemini returned empty semantic mapping");
   }
 
   return JSON.parse(response.text).mappings;

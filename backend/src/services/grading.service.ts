@@ -18,45 +18,23 @@ interface Answer {
 interface Mapping {
   questionId: string;
   questionNumber: string;
-
-  status:
-  | "answered"
-  | "unanswered"
-  | "uncertain";
-
+  status: "answered" | "unanswered" | "uncertain";
   answerId: string | null;
 }
 
-export async function gradeAssessment(
-  questions: Question[],
-  answers: Answer[],
-  mappings: Mapping[]
-) {
+export async function gradeAssessment(questions: Question[], answers: Answer[], mappings: Mapping[]) {
   const gradingInput = questions.map((question) => {
-    const mapping = mappings.find(
-      (item) => item.questionId === question.id
-    );
-
-    const answer = mapping?.answerId
-      ? answers.find(
-        (item) => item.id === mapping.answerId
-      )
-      : null;
+    const mapping = mappings.find((item) => item.questionId === question.id);
+    const answer = mapping?.answerId ? answers.find((item) => item.id === mapping.answerId) : null;
 
     return {
       questionId: question.id,
       questionNumber: question.number,
       question: question.text,
-
       maxMarks: question.marks ?? null,
-
-      mappingStatus:
-        mapping?.status ?? "unanswered",
-
+      mappingStatus: mapping?.status ?? "unanswered",
       answerId: answer?.id ?? null,
-
-      studentAnswer:
-        answer?.text ?? null,
+      studentAnswer: answer?.text ?? null,
     };
   });
 
@@ -121,131 +99,53 @@ Return a grade entry for every question.
 
   const response = await ai.models.generateContent({
     model: "gemini-3.5-flash-lite",
-
     contents: prompt,
-
     config: {
       responseMimeType: "application/json",
-
       responseSchema: {
         type: "object",
-
         properties: {
           grades: {
             type: "array",
-
             items: {
               type: "object",
-
               properties: {
-                questionId: {
-                  type: "string",
-                },
-
-                answerId: {
-                  type: ["string", "null"],
-                },
-
-                status: {
-                  type: "string",
-                  enum: [
-                    "graded",
-                    "unanswered",
-                    "not-gradable",
-                  ],
-                },
-
-                awardedMarks: {
-                  type: ["number", "null"],
-                },
-
-                maxMarks: {
-                  type: ["number", "null"],
-                },
-
-                isCorrect: {
-                  type: ["boolean", "null"],
-                },
-
-                feedback: {
-                  type: ["string", "null"],
-                },
+                questionId: { type: "string" },
+                answerId: { type: ["string", "null"] },
+                status: { type: "string", enum: ["graded", "unanswered", "not-gradable"] },
+                awardedMarks: { type: ["number", "null"] },
+                maxMarks: { type: ["number", "null"] },
+                isCorrect: { type: ["boolean", "null"] },
+                feedback: { type: ["string", "null"] },
               },
-
-              required: [
-                "questionId",
-                "answerId",
-                "status",
-                "awardedMarks",
-                "maxMarks",
-                "isCorrect",
-                "feedback",
-              ],
+              required: ["questionId", "answerId", "status", "awardedMarks", "maxMarks", "isCorrect", "feedback"],
             },
           },
-
           summary: {
             type: "object",
-
             properties: {
-              totalAwarded: {
-                type: "number",
-              },
-
-              totalPossible: {
-                type: "number",
-              },
-
-              percentage: {
-                type: ["number", "null"],
-              },
-
-              answeredCount: {
-                type: "integer",
-              },
-
-              unansweredCount: {
-                type: "integer",
-              },
-
-              overallFeedback: {
-                type: "string",
-              },
+              totalAwarded: { type: "number" },
+              totalPossible: { type: "number" },
+              percentage: { type: ["number", "null"] },
+              answeredCount: { type: "integer" },
+              unansweredCount: { type: "integer" },
+              overallFeedback: { type: "string" },
             },
-
-            required: [
-              "totalAwarded",
-              "totalPossible",
-              "percentage",
-              "answeredCount",
-              "unansweredCount",
-              "overallFeedback",
-            ],
+            required: ["totalAwarded", "totalPossible", "percentage", "answeredCount", "unansweredCount", "overallFeedback"],
           },
         },
-
         required: ["grades", "summary"],
       },
     },
   });
 
   if (!response.text) {
-    throw new Error(
-      "Gemini returned empty grading result"
-    );
+    throw new Error("Gemini returned empty grading result");
   }
 
-  const parsed = gradingSchema.parse(
-    JSON.parse(response.text)
-  );
-
-  const grades = sanitizeGrades(
-    parsed.grades
-  );
-  const summary = calculateGradingSummary(
-    grades,
-    parsed.summary.overallFeedback
-  );
+  const parsed = gradingSchema.parse(JSON.parse(response.text));
+  const grades = sanitizeGrades(parsed.grades);
+  const summary = calculateGradingSummary(grades, parsed.summary.overallFeedback);
 
   return {
     grades,

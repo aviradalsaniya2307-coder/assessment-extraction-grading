@@ -1,77 +1,24 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useState,
-} from "react";
-
-import type {
-  AssessmentData,
-} from "@/lib/types";
+import { createContext, useContext, useState } from "react";
+import type { AssessmentData } from "@/lib/types";
 
 interface AssessmentContextType {
   questionPaper: File | null;
-
   answerSheet: File | null;
-
   result: AssessmentData | null;
-
-  setQuestionPaper:
-    React.Dispatch<
-      React.SetStateAction<
-        File | null
-      >
-    >;
-
-  setAnswerSheet:
-    React.Dispatch<
-      React.SetStateAction<
-        File | null
-      >
-    >;
-
-  setResult:
-    React.Dispatch<
-      React.SetStateAction<
-        AssessmentData | null
-      >
-    >;
-
+  setQuestionPaper: React.Dispatch<React.SetStateAction<File | null>>;
+  setAnswerSheet: React.Dispatch<React.SetStateAction<File | null>>;
+  setResult: React.Dispatch<React.SetStateAction<AssessmentData | null>>;
   resetAssessment: () => void;
 }
 
-const AssessmentContext =
-  createContext<
-    AssessmentContextType | undefined
-  >(undefined);
+const AssessmentContext = createContext<AssessmentContextType | undefined>(undefined);
 
-export function AssessmentProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [
-    questionPaper,
-    setQuestionPaper,
-  ] = useState<File | null>(
-    null
-  );
-
-  const [
-    answerSheet,
-    setAnswerSheet,
-  ] = useState<File | null>(
-    null
-  );
-
-  const [
-    result,
-    setResult,
-  ] =
-    useState<AssessmentData | null>(
-      null
-    );
+export function AssessmentProvider({ children }: { children: React.ReactNode }) {
+  const [questionPaper, setQuestionPaper] = useState<File | null>(null);
+  const [answerSheet, setAnswerSheet] = useState<File | null>(null);
+  const [result, setResult] = useState<AssessmentData | null>(null);
 
   const resetAssessment = () => {
     setQuestionPaper(null);
@@ -85,11 +32,9 @@ export function AssessmentProvider({
         questionPaper,
         answerSheet,
         result,
-
         setQuestionPaper,
         setAnswerSheet,
         setResult,
-
         resetAssessment,
       }}
     >
@@ -99,16 +44,9 @@ export function AssessmentProvider({
 }
 
 export function useAssessment() {
-  const context =
-    useContext(
-      AssessmentContext
-    );
-
+  const context = useContext(AssessmentContext);
   if (!context) {
-    throw new Error(
-      "useAssessment must be used inside AssessmentProvider"
-    );
+    throw new Error("useAssessment must be used inside AssessmentProvider");
   }
-
   return context;
 }

@@ -41,19 +41,10 @@ export async function mapAnswers(
 
   // Step 1: deterministic question-number mapping
   for (const question of questions) {
-    const questionNumber =
-      normalizeQuestionNumber(question.number);
-
+    const questionNumber = normalizeQuestionNumber(question.number);
     const matchingAnswer = answers.find((answer) => {
-      if (usedAnswerIds.has(answer.id)) {
-        return false;
-      }
-
-      return (
-        normalizeQuestionNumber(
-          answer.detectedQuestionNumber
-        ) === questionNumber
-      );
+      if (usedAnswerIds.has(answer.id)) return false;
+      return normalizeQuestionNumber(answer.detectedQuestionNumber) === questionNumber;
     });
 
     if (!matchingAnswer) {
@@ -74,64 +65,26 @@ export async function mapAnswers(
   }
 
   // Step 2: find remaining questions/answers
-  const remainingQuestions = questions.filter(
-    (question) =>
-      !mappedQuestionIds.has(question.id)
-  );
-
-  const remainingAnswers = answers.filter(
-    (answer) =>
-      !usedAnswerIds.has(answer.id)
-  );
+  const remainingQuestions = questions.filter((question) => !mappedQuestionIds.has(question.id));
+  const remainingAnswers = answers.filter((answer) => !usedAnswerIds.has(answer.id));
 
   // Step 3: semantic mapping
-  const semanticMappings =
-    await semanticMapAnswers(
-      remainingQuestions.map((question) => ({
-        id: question.id,
-        number: question.number,
-        text: question.text,
-      })),
-
-      remainingAnswers.map((answer) => ({
-        id: answer.id,
-        text: answer.text,
-      }))
-    );
+  const semanticMappings = await semanticMapAnswers(
+    remainingQuestions.map((question) => ({ id: question.id, number: question.number, text: question.text })),
+    remainingAnswers.map((answer) => ({ id: answer.id, text: answer.text }))
+  );
 
   for (const semantic of semanticMappings) {
-    if (
-      !semantic.questionId ||
-      semantic.confidence < 0.75
-    ) {
-      continue;
-    }
+    if (!semantic.questionId || semantic.confidence < 0.75) continue;
+    if (mappedQuestionIds.has(semantic.questionId)) continue;
 
-    if (
-      mappedQuestionIds.has(
-        semantic.questionId
-      )
-    ) {
-      continue;
-    }
-
-    const question = questions.find(
-      (q) => q.id === semantic.questionId
-    );
-
-    if (!question) {
-      continue;
-    }
+    const question = questions.find((q) => q.id === semantic.questionId);
+    if (!question) continue;
 
     mappings.push({
       questionId: question.id,
       questionNumber: question.number,
-
-      status:
-        semantic.confidence >= 0.85
-          ? "answered"
-          : "uncertain",
-
+      status: semantic.confidence >= 0.85 ? "answered" : "uncertain",
       answerId: semantic.answerId,
       confidence: semantic.confidence,
       matchedBy: "ai-semantic",
@@ -159,23 +112,12 @@ export async function mapAnswers(
 
   // Preserve printed question order
   mappings.sort((a, b) => {
-    const qA = questions.find(
-      (q) => q.id === a.questionId
-    );
-
-    const qB = questions.find(
-      (q) => q.id === b.questionId
-    );
-
+    const qA = questions.find((q) => q.id === a.questionId);
+    const qB = questions.find((q) => q.id === b.questionId);
     return (qA?.order ?? 0) - (qB?.order ?? 0);
   });
 
-  const unmatchedAnswers = answers
-    .filter(
-      (answer) =>
-        !usedAnswerIds.has(answer.id)
-    )
-    .map((answer) => answer.id);
+  const unmatchedAnswers = answers.filter((answer) => !usedAnswerIds.has(answer.id)).map((answer) => answer.id);
 
   return {
     mappings,
