@@ -6,7 +6,7 @@ This project was developed for the **VedaAI Hiring Assignment – AI Assessment 
 
 ## Live Demo
 
-**Live URL:** `ADD_YOUR_DEPLOYED_URL`
+**Live URL:** `https://assessment-extraction-grading.vercel.app/`
 
 **GitHub:** `ADD_YOUR_GITHUB_URL`
 
@@ -227,6 +227,6 @@ I request structured output from the model so the backend can pass consistent qu
 
 The frontend is deployed on **Vercel** and the backend is deployed separately.
 
-**Frontend:** `ADD_YOUR_DEPLOYED_URL`
+**Frontend:** `https://assessment-extraction-grading.vercel.app/`
 
-**Backend:** `ADD_YOUR_BACKEND_URL`
+**Backend:** `https://assessment-extraction-grading.onrender.com/`
