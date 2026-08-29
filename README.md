@@ -1,47 +1,152 @@
-# VedaAI Assessment Extraction & Answer Mapping
+# AI Assessment Extraction & Answer Mapping
 
-A web application that extracts questions from question papers,
-extracts handwritten student answers, maps answers to their
-corresponding questions, highlights the exact answer region,
-and provides AI-assisted grading and feedback.
+An AI-powered web application that allows teachers to upload a **question paper** and a **student's handwritten answer sheet**, automatically extract and map answers to questions, highlight the exact handwritten answer regions, and generate AI-assisted grading and feedback.
+
+This project was developed for the **VedaAI Hiring Assignment – AI Assessment Extraction & Answer Mapping**.
+
+## Live Demo
+
+**Live URL:** `ADD_YOUR_DEPLOYED_URL`
+
+**GitHub:** `ADD_YOUR_GITHUB_URL`
+
+## What it does
+
+- Upload question papers and answer sheets as PDF or images
+- Extract questions in their original order
+- Preserve the original question numbers
+- Treat sub-parts like `13(a)` and `13(b)` as separate questions
+- Map handwritten answers to the correct questions
+- Handle answers written in a different order
+- Detect unanswered questions
+- Detect answers that don't belong to any question
+- Highlight the exact answer location on the answer sheet
+- Support answers with regions across multiple pages
+- Generate marks and feedback for each answer
+- Show an overall assessment summary
+
+## How it works
+
+The basic flow is:
+
+```text
+Upload Question Paper + Answer Sheet
+              ↓
+       Extract Questions
+              ↓
+        Extract Answers
+              ↓
+         Map Answers
+              ↓
+      Grade & Generate Feedback
+              ↓
+       Show Assessment Result
+```
+
+The question paper and answer sheet are sent to the backend, where Gemini is used to understand the documents.
+
+For each answer, I store its page and bounding box along with the extracted text. The frontend uses those coordinates to draw the highlight over the original answer sheet.
+
+The bounding box format is:
+
+```text
+[ymin, xmin, ymax, xmax]
+```
+
+with coordinates normalized from `0` to `1000`.
+
+## Handling edge cases
+
+### Answers written out of order
+
+The app does not assume that answers appear in the same order as the question paper.
+
+For example, if the student answers:
+
+```text
+12
+11
+13(a)
+13(b)
+15
+```
+
+the answers are still mapped back to their correct questions.
+
+### Unanswered questions
+
+If a question exists in the question paper but no corresponding answer is found, it is shown as unanswered.
+
+### Unmatched answers
+
+Sometimes the answer sheet may contain an answer for a question that doesn't exist in the uploaded question paper.
+
+For example, if the paper contains questions up to 21 but the student has also written an answer for question 24, that answer is treated as unmatched.
+
+I highlight these regions in red. Hovering over the region shows:
+
+> This answer doesn't match any question
+
+### Multi-page answers
+
+An answer can have more than one region, so a response can continue onto another page while remaining mapped to the same question.
+
+## Grading
+
+After mapping the answers, Gemini is also used to evaluate them.
+
+For each question, the UI shows:
+
+- Marks awarded
+- Maximum marks
+- Whether the question was answered
+- AI-generated feedback
+
+There is also an assessment summary showing the total score, percentage, answered/unanswered count, and overall feedback.
 
 ## Tech Stack
 
-Frontend:
+**Frontend**
 - Next.js
-- React
 - TypeScript
 - Tailwind CSS
-- React PDF / PDF.js
+- React PDF
+- Lucide React
 
-Backend:
+**Backend**
 - Node.js
-- Express.js
+- Express
 - TypeScript
 - Multer
 
-AI:
+**AI**
 - Google Gemini API
 
-Deployment:
-- Vercel
-- Render
+## Project Structure
 
-## Features
+```text
+assessment-extraction-grading/
+├── frontend/
+│   ├── app/
+│   ├── components/
+│   ├── lib/
+│   └── public/
+│
+├── backend/
+│   └── src/
+│
+├── .gitignore
+└── README.md
+```
 
-- PDF / PNG / JPG / JPEG / WEBP upload
-- Question extraction
-- Sub-question extraction
-- Handwritten answer extraction
-- Out-of-order answer mapping
-- Unanswered question detection
-- Answer-region highlighting
-- Multi-page PDF support
-- AI grading and feedback
-- Assessment summary
-- Responsive UI
+## Running locally
 
-## Local Setup
+Clone the repository:
+
+```bash
+git clone ADD_YOUR_GITHUB_URL
+cd assessment-extraction-grading
+```
 
 ### Backend
 
@@ -50,15 +155,14 @@ cd backend
 npm install
 ```
 
-Create `backend/.env`:
+Create a `.env` file inside `backend`:
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key
-PORT=5000
 FRONTEND_URL=http://localhost:3000
 ```
 
-Start the API:
+Then run:
 
 ```bash
 npm run dev
@@ -66,44 +170,63 @@ npm run dev
 
 ### Frontend
 
-In a second terminal:
+Open another terminal:
 
 ```bash
 cd frontend
 npm install
 ```
 
-The frontend uses `http://localhost:5000` by default. To use another backend URL, create `frontend/.env.local`:
+Create `.env.local` inside `frontend`:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:5000
 ```
 
-Start the frontend:
+Then run:
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open `http://localhost:3000`.
 
-## Approach
+## AI Model
 
-The frontend sends the question paper and answer sheet to the backend as multipart form data. The backend extracts questions and handwritten answers in parallel, validates both results with Zod schemas, and keeps answer regions as normalized bounding boxes so they can be highlighted in the viewer.
+I used the **Google Gemini API** because the task requires understanding both document text and handwritten images.
 
-Answer mapping uses a two-step strategy. It first normalizes and matches written question numbers, then sends only unmatched questions and answers for semantic matching. Matches below the confidence threshold are left unmatched, and the final mapping is restored to the printed question order. Grading runs after mapping and sanitizes awarded marks before calculating the summary.
+Gemini is used for:
 
-## AI Model / API
+- extracting questions
+- reading handwritten answers
+- mapping answers to questions
+- finding answer regions
+- grading
+- generating feedback
 
-The backend uses the Google Gemini API through the `@google/genai` SDK. All extraction, semantic mapping, and grading requests currently use the `gemini-3.5-flash-lite` model with structured JSON responses. The API key is read from `GEMINI_API_KEY` and must remain server-side.
+I request structured output from the model so the backend can pass consistent question, answer, mapping, region, and grading data to the frontend.
 
-## Assumptions / Limitations
+## Assumptions
 
-- Results depend on the quality, orientation, and legibility of the uploaded documents, especially handwritten answers.
-- Bounding boxes and transcriptions are model-generated and may require manual review.
-- Answers with missing or unclear question numbers rely on semantic matching; low-confidence matches are intentionally not forced.
-- Grading is an AI-assisted estimate. The application does not receive or infer an official marking scheme, so it should not replace teacher review.
-- If question marks are not visible, the app cannot calculate a marks-based percentage for those questions.
-- Gemini quotas, latency, model availability, and API errors can affect processing.
-- Uploaded files and assessment results are held in application memory and are not persisted by the backend.
-- The backend accepts the supported PDF and image uploads, subject to the configured 10 MB frontend limit.
+- Question numbers are reasonably visible in the uploaded files.
+- The uploaded documents are clear enough for the model to read.
+- Students usually mention a question number or provide enough context to identify the answer.
+- AI grading is meant to help the teacher and may still need manual review.
+- Authentication and persistent storage were not required for this assignment, so assessment data is kept in memory.
+
+## Limitations
+
+- Very unclear handwriting can affect extraction and mapping accuracy.
+- Poor-quality or rotated scans can affect bounding-box accuracy.
+- Answers with ambiguous or missing question numbers can be harder to map.
+- AI-generated marks and feedback are not always perfect.
+- Processing time depends on the size of the uploaded files and the AI API response time.
+- Refreshing the assessment page may require processing the files again because there is no persistent database.
+
+## Deployment
+
+The frontend is deployed on **Vercel** and the backend is deployed separately.
+
+**Frontend:** `ADD_YOUR_DEPLOYED_URL`
+
+**Backend:** `ADD_YOUR_BACKEND_URL`

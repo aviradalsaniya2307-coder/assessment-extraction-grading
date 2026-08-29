@@ -16,7 +16,6 @@ import {
 import {
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 
@@ -33,31 +32,35 @@ import "react-pdf/dist/Page/TextLayer.css";
 | PDF WORKER
 |--------------------------------------------------------------------------
 |
+| Keep this path if you already have:
+|
 | public/pdf.worker.min.mjs
 |
-| IMPORTANT:
-| Worker version must match React-PDF's pdfjs version.
+| Your pdf.js worker version must match the version used by react-pdf.
 |
 */
 
 pdfjs.GlobalWorkerOptions.workerSrc =
   "/pdf.worker.min.mjs";
 
+/*
+|--------------------------------------------------------------------------
+| PROPS
+|--------------------------------------------------------------------------
+*/
+
 interface Props {
   data: AssessmentData;
-
   file: File;
-
   selectedQuestionId:
     | string
     | null;
-
   mobile?: boolean;
 }
 
 /*
 |--------------------------------------------------------------------------
-| MAIN VIEWER
+| MAIN COMPONENT
 |--------------------------------------------------------------------------
 */
 
@@ -67,10 +70,6 @@ export default function AnswerSheetViewer({
   selectedQuestionId,
   mobile = false,
 }: Props) {
-  /*
-   * Detect file type.
-   */
-
   const fileName =
     file.name.toLowerCase();
 
@@ -88,8 +87,10 @@ export default function AnswerSheetViewer({
     );
 
   /*
-   * Find selected mapping.
-   */
+  |--------------------------------------------------------------------------
+  | FIND SELECTED QUESTION MAPPING
+  |--------------------------------------------------------------------------
+  */
 
   const selectedMapping =
     useMemo(() => {
@@ -110,8 +111,10 @@ export default function AnswerSheetViewer({
     ]);
 
   /*
-   * Find mapped answer.
-   */
+  |--------------------------------------------------------------------------
+  | FIND SELECTED / MATCHED ANSWER
+  |--------------------------------------------------------------------------
+  */
 
   const selectedAnswer =
     useMemo(() => {
@@ -134,47 +137,79 @@ export default function AnswerSheetViewer({
     ]);
 
   /*
-   * Debugging.
-   *
-   * Keep this temporarily.
-   */
-  useEffect(() => {
-    console.log(
-      "Selected question:",
-      selectedQuestionId
-    );
+  |--------------------------------------------------------------------------
+  | FIND ALL UNMATCHED ANSWERS
+  |--------------------------------------------------------------------------
+  |
+  | Example:
+  |
+  | data.unmatchedAnswers = [
+  |   "answer-24"
+  | ]
+  |
+  | We find the full answer object inside data.answers.
+  |
+  */
 
-    console.log(
-      "Selected mapping:",
-      selectedMapping
-    );
-
-    console.log(
-      "Selected answer:",
-      selectedAnswer
-    );
-
-    console.log(
-      "Selected regions:",
-      selectedAnswer?.regions
-    );
-  }, [
-    selectedQuestionId,
-    selectedMapping,
-    selectedAnswer,
-  ]);
+  const unmatchedAnswerObjects =
+    useMemo(() => {
+      return data.unmatchedAnswers
+        .map((answerId) =>
+          data.answers.find(
+            (answer) =>
+              answer.id ===
+              answerId
+          )
+        )
+        .filter(
+          (
+            answer
+          ): answer is NonNullable<
+            typeof answer
+          > => Boolean(answer)
+        );
+    }, [
+      data.unmatchedAnswers,
+      data.answers,
+    ]);
 
   /*
-   * PDF
-   */
+  |--------------------------------------------------------------------------
+  | GET ALL UNMATCHED REGIONS
+  |--------------------------------------------------------------------------
+  |
+  | Every unmatched answer can have one or more regions.
+  |
+  | These are highlighted automatically in ORANGE.
+  |
+  */
+
+  const unmatchedRegions =
+    useMemo(() => {
+      return unmatchedAnswerObjects.flatMap(
+        (answer) =>
+          answer.regions ?? []
+      );
+    }, [
+      unmatchedAnswerObjects,
+    ]);
+
+  /*
+  |--------------------------------------------------------------------------
+  | PDF VIEWER
+  |--------------------------------------------------------------------------
+  */
 
   if (isPdf) {
     return (
       <PdfViewer
         file={file}
-        regions={
+        selectedRegions={
           selectedAnswer?.regions ??
           []
+        }
+        unmatchedRegions={
+          unmatchedRegions
         }
         questionNumber={
           selectedMapping?.questionNumber ??
@@ -186,16 +221,21 @@ export default function AnswerSheetViewer({
   }
 
   /*
-   * IMAGE
-   */
+  |--------------------------------------------------------------------------
+  | IMAGE VIEWER
+  |--------------------------------------------------------------------------
+  */
 
   if (isImage) {
     return (
       <ImageViewer
         file={file}
-        regions={
+        selectedRegions={
           selectedAnswer?.regions ??
           []
+        }
+        unmatchedRegions={
+          unmatchedRegions
         }
         questionNumber={
           selectedMapping?.questionNumber ??
@@ -206,14 +246,11 @@ export default function AnswerSheetViewer({
     );
   }
 
-  /*
-   * Unsupported
-   */
-
   return (
     <section
       className="
-        flex flex-1
+        flex
+        flex-1
         items-center
         justify-center
         rounded-[12px]
@@ -235,13 +272,16 @@ export default function AnswerSheetViewer({
 
 function PdfViewer({
   file,
-  regions,
+  selectedRegions,
+  unmatchedRegions,
   questionNumber,
   mobile,
 }: {
   file: File;
 
-  regions: AnswerRegion[];
+  selectedRegions: AnswerRegion[];
+
+  unmatchedRegions: AnswerRegion[];
 
   questionNumber: string;
 
@@ -250,9 +290,10 @@ function PdfViewer({
   const [
     pdfUrl,
     setPdfUrl,
-  ] = useState<string | null>(
-    null
-  );
+  ] =
+    useState<string | null>(
+      null
+    );
 
   const [
     numPages,
@@ -264,21 +305,26 @@ function PdfViewer({
     setPageNumber,
   ] = useState(1);
 
-  const [scale, setScale] =
-    useState(
-      mobile ? 0.7 : 1.05
-    );
+  const [
+    scale,
+    setScale,
+  ] = useState(
+    mobile ? 0.7 : 1.05
+  );
 
   const [
     pdfError,
     setPdfError,
-  ] = useState<string | null>(
-    null
-  );
+  ] =
+    useState<string | null>(
+      null
+    );
 
   /*
-   * File → object URL.
-   */
+  |--------------------------------------------------------------------------
+  | CREATE LOCAL PDF URL
+  |--------------------------------------------------------------------------
+  */
 
   useEffect(() => {
     const url =
@@ -294,14 +340,18 @@ function PdfViewer({
   }, [file]);
 
   /*
-   * When user selects a question,
-   * go directly to the first
-   * answer region.
-   */
+  |--------------------------------------------------------------------------
+  | JUMP TO SELECTED MATCHED ANSWER
+  |--------------------------------------------------------------------------
+  |
+  | When teacher clicks Q17, Q19 etc.,
+  | jump to the page containing that answer.
+  |
+  */
 
   useEffect(() => {
     const firstRegion =
-      regions[0];
+      selectedRegions[0];
 
     if (!firstRegion) {
       return;
@@ -313,17 +363,38 @@ function PdfViewer({
         firstRegion.page
       )
     );
-  }, [regions]);
+  }, [
+    selectedRegions,
+  ]);
 
   /*
-   * Only render highlights
-   * belonging to visible page.
-   */
+  |--------------------------------------------------------------------------
+  | MATCHED REGIONS FOR CURRENT PDF PAGE
+  |--------------------------------------------------------------------------
+  */
 
-  const currentRegions =
-    regions.filter(
+  const currentSelectedRegions =
+    selectedRegions.filter(
       (region) =>
-        region.page === pageNumber
+        region.page ===
+        pageNumber
+    );
+
+  /*
+  |--------------------------------------------------------------------------
+  | UNMATCHED REGIONS FOR CURRENT PDF PAGE
+  |--------------------------------------------------------------------------
+  |
+  | This is what makes something like Q24 automatically
+  | show an orange box.
+  |
+  */
+
+  const currentUnmatchedRegions =
+    unmatchedRegions.filter(
+      (region) =>
+        region.page ===
+        pageNumber
     );
 
   return (
@@ -332,10 +403,14 @@ function PdfViewer({
       title="Answer Sheet"
       toolbar={
         <>
-          {/* Zoom */}
+          {/* ==================== */}
+          {/* ZOOM CONTROLS */}
+          {/* ==================== */}
+
           <div
             className="
-              flex items-center
+              flex
+              items-center
               overflow-hidden
               rounded-[7px]
               bg-[#494949]
@@ -344,29 +419,35 @@ function PdfViewer({
             <button
               type="button"
               onClick={() =>
-                setScale((value) =>
-                  Math.max(
-                    0.5,
-                    value - 0.1
-                  )
+                setScale(
+                  (value) =>
+                    Math.max(
+                      0.5,
+                      value -
+                        0.1
+                    )
                 )
               }
               className="
-                flex h-[30px]
-                w-[31px]
+                flex
+                h-[32px]
+                w-[32px]
                 items-center
                 justify-center
+                transition
                 hover:bg-[#555]
               "
             >
-              <Minus size={12} />
+              <Minus
+                size={13}
+              />
             </button>
 
             <span
               className="
-                min-w-[50px]
+                min-w-[55px]
                 text-center
-                text-[9px]
+                text-[10px]
                 font-semibold
               "
             >
@@ -379,29 +460,39 @@ function PdfViewer({
             <button
               type="button"
               onClick={() =>
-                setScale((value) =>
-                  Math.min(
-                    2,
-                    value + 0.1
-                  )
+                setScale(
+                  (value) =>
+                    Math.min(
+                      2,
+                      value +
+                        0.1
+                    )
                 )
               }
               className="
-                flex h-[30px]
-                w-[31px]
+                flex
+                h-[32px]
+                w-[32px]
                 items-center
                 justify-center
+                transition
                 hover:bg-[#555]
               "
             >
-              <Plus size={12} />
+              <Plus
+                size={13}
+              />
             </button>
           </div>
 
-          {/* Pages */}
+          {/* ==================== */}
+          {/* PAGE CONTROLS */}
+          {/* ==================== */}
+
           <div
             className="
-              flex items-center
+              flex
+              items-center
               overflow-hidden
               rounded-[7px]
               bg-[#494949]
@@ -422,23 +513,27 @@ function PdfViewer({
                 )
               }
               className="
-                flex h-[30px]
-                w-[30px]
+                flex
+                h-[32px]
+                w-[32px]
                 items-center
                 justify-center
+                transition
+                hover:bg-[#555]
+                disabled:cursor-not-allowed
                 disabled:opacity-30
               "
             >
               <ChevronLeft
-                size={12}
+                size={13}
               />
             </button>
 
             <span
               className="
-                min-w-[80px]
+                min-w-[90px]
                 text-center
-                text-[8px]
+                text-[9px]
                 font-medium
               "
             >
@@ -463,15 +558,19 @@ function PdfViewer({
                 )
               }
               className="
-                flex h-[30px]
-                w-[30px]
+                flex
+                h-[32px]
+                w-[32px]
                 items-center
                 justify-center
+                transition
+                hover:bg-[#555]
+                disabled:cursor-not-allowed
                 disabled:opacity-30
               "
             >
               <ChevronRight
-                size={12}
+                size={13}
               />
             </button>
           </div>
@@ -483,7 +582,8 @@ function PdfViewer({
       ) : (
         <div
           className="
-            flex min-h-full
+            flex
+            min-h-full
             justify-center
           "
         >
@@ -498,11 +598,6 @@ function PdfViewer({
 
               setPdfError(
                 null
-              );
-
-              console.log(
-                "PDF loaded:",
-                numPages
               );
             }}
             onLoadError={(
@@ -529,17 +624,6 @@ function PdfViewer({
               />
             }
           >
-            {/*
-             * IMPORTANT:
-             *
-             * w-fit means this wrapper
-             * gets EXACTLY the same
-             * width as the PDF page.
-             *
-             * Therefore percentage
-             * highlights line up.
-             */}
-
             <div
               className="
                 relative
@@ -560,14 +644,38 @@ function PdfViewer({
                 }
               />
 
-              <HighlightLayer
-                regions={
-                  currentRegions
-                }
-                questionNumber={
-                  questionNumber
-                }
-              />
+              {/* ===================================== */}
+              {/* GREEN - CURRENT SELECTED ANSWER */}
+              {/* ===================================== */}
+
+              {questionNumber &&
+                currentSelectedRegions.length >
+                  0 && (
+                  <HighlightLayer
+                    regions={
+                      currentSelectedRegions
+                    }
+                    questionNumber={
+                      questionNumber
+                    }
+                    type="matched"
+                  />
+                )}
+
+              {/* ===================================== */}
+              {/* ORANGE - ALL UNMATCHED ANSWERS */}
+              {/* ===================================== */}
+
+              {currentUnmatchedRegions.length >
+                0 && (
+                <HighlightLayer
+                  regions={
+                    currentUnmatchedRegions
+                  }
+                  questionNumber=""
+                  type="unmatched"
+                />
+              )}
             </div>
           </Document>
         </div>
@@ -580,23 +688,20 @@ function PdfViewer({
 |--------------------------------------------------------------------------
 | IMAGE VIEWER
 |--------------------------------------------------------------------------
-|
-| PNG
-| JPG
-| JPEG
-| WEBP
-|
 */
 
 function ImageViewer({
   file,
-  regions,
+  selectedRegions,
+  unmatchedRegions,
   questionNumber,
   mobile,
 }: {
   file: File;
 
-  regions: AnswerRegion[];
+  selectedRegions: AnswerRegion[];
+
+  unmatchedRegions: AnswerRegion[];
 
   questionNumber: string;
 
@@ -605,9 +710,10 @@ function ImageViewer({
   const [
     imageUrl,
     setImageUrl,
-  ] = useState<string | null>(
-    null
-  );
+  ] =
+    useState<string | null>(
+      null
+    );
 
   const [
     naturalWidth,
@@ -627,14 +733,10 @@ function ImageViewer({
   );
 
   /*
-   * For one image upload,
-   * it represents page 1.
-   */
-
-const imageRegions = regions;
-  /*
-   * File → object URL
-   */
+  |--------------------------------------------------------------------------
+  | CREATE LOCAL IMAGE URL
+  |--------------------------------------------------------------------------
+  */
 
   useEffect(() => {
     const url =
@@ -649,11 +751,6 @@ const imageRegions = regions;
     };
   }, [file]);
 
-  /*
-   * Calculate exact rendered
-   * image dimensions.
-   */
-
   const renderedWidth =
     naturalWidth
       ? naturalWidth * scale
@@ -664,6 +761,19 @@ const imageRegions = regions;
       ? naturalHeight * scale
       : 0;
 
+  /*
+  |--------------------------------------------------------------------------
+  | IMPORTANT FOR IMAGE UPLOADS
+  |--------------------------------------------------------------------------
+  |
+  | Do NOT filter regions using region.page for standalone
+  | PNG/JPG/JPEG/WEBP uploads.
+  |
+  | Gemini may return page=2 because the handwritten image itself
+  | contains a printed page number.
+  |
+  */
+
   return (
     <ViewerShell
       mobile={mobile}
@@ -671,7 +781,8 @@ const imageRegions = regions;
       toolbar={
         <div
           className="
-            flex items-center
+            flex
+            items-center
             overflow-hidden
             rounded-[7px]
             bg-[#494949]
@@ -680,28 +791,34 @@ const imageRegions = regions;
           <button
             type="button"
             onClick={() =>
-              setScale((value) =>
-                Math.max(
-                  0.2,
-                  value - 0.1
-                )
+              setScale(
+                (value) =>
+                  Math.max(
+                    0.2,
+                    value - 0.1
+                  )
               )
             }
             className="
-              flex h-[30px]
-              w-[31px]
+              flex
+              h-[32px]
+              w-[32px]
               items-center
               justify-center
+              transition
+              hover:bg-[#555]
             "
           >
-            <Minus size={12} />
+            <Minus
+              size={13}
+            />
           </button>
 
           <span
             className="
-              min-w-[50px]
+              min-w-[55px]
               text-center
-              text-[9px]
+              text-[10px]
               font-semibold
             "
           >
@@ -714,21 +831,27 @@ const imageRegions = regions;
           <button
             type="button"
             onClick={() =>
-              setScale((value) =>
-                Math.min(
-                  2,
-                  value + 0.1
-                )
+              setScale(
+                (value) =>
+                  Math.min(
+                    2,
+                    value + 0.1
+                  )
               )
             }
             className="
-              flex h-[30px]
-              w-[31px]
+              flex
+              h-[32px]
+              w-[32px]
               items-center
               justify-center
+              transition
+              hover:bg-[#555]
             "
           >
-            <Plus size={12} />
+            <Plus
+              size={13}
+            />
           </button>
         </div>
       }
@@ -738,22 +861,12 @@ const imageRegions = regions;
       ) : (
         <div
           className="
-            flex min-h-full
+            flex
+            min-h-full
             justify-center
             overflow-auto
           "
         >
-          {/*
-           * IMPORTANT:
-           *
-           * This wrapper receives the
-           * EXACT pixel width/height
-           * of the rendered image.
-           *
-           * HighlightLayer uses the
-           * SAME wrapper.
-           */}
-
           <div
             className="
               relative
@@ -774,15 +887,11 @@ const imageRegions = regions;
               src={imageUrl}
               alt="Student answer sheet"
               draggable={false}
-              onLoad={(event) => {
+              onLoad={(
+                event
+              ) => {
                 const image =
                   event.currentTarget;
-
-                console.log(
-                  "Image natural dimensions:",
-                  image.naturalWidth,
-                  image.naturalHeight
-                );
 
                 setNaturalWidth(
                   image.naturalWidth
@@ -810,14 +919,40 @@ const imageRegions = regions;
               0 &&
               naturalHeight >
                 0 && (
-                <HighlightLayer
-                  regions={
-                    imageRegions
-                  }
-                  questionNumber={
-                    questionNumber
-                  }
-                />
+                <>
+                  {/* =============================== */}
+                  {/* GREEN SELECTED ANSWER */}
+                  {/* =============================== */}
+
+                  {questionNumber &&
+                    selectedRegions.length >
+                      0 && (
+                      <HighlightLayer
+                        regions={
+                          selectedRegions
+                        }
+                        questionNumber={
+                          questionNumber
+                        }
+                        type="matched"
+                      />
+                    )}
+
+                  {/* =============================== */}
+                  {/* ORANGE UNMATCHED ANSWERS */}
+                  {/* =============================== */}
+
+                  {unmatchedRegions.length >
+                    0 && (
+                    <HighlightLayer
+                      regions={
+                        unmatchedRegions
+                      }
+                      questionNumber=""
+                      type="unmatched"
+                    />
+                  )}
+                </>
               )}
           </div>
         </div>
@@ -828,26 +963,22 @@ const imageRegions = regions;
 
 /*
 |--------------------------------------------------------------------------
-| COMMON HIGHLIGHT LAYER
+| HIGHLIGHT LAYER
 |--------------------------------------------------------------------------
-|
-| Works for:
-|
-| PDF
-| PNG
-| JPG
-| JPEG
-| WEBP
-|
 */
 
 function HighlightLayer({
   regions,
   questionNumber,
+  type,
 }: {
   regions: AnswerRegion[];
 
   questionNumber: string;
+
+  type:
+    | "matched"
+    | "unmatched";
 }) {
   return (
     <div
@@ -859,13 +990,17 @@ function HighlightLayer({
       "
     >
       {regions.map(
-        (region, index) => (
+        (
+          region,
+          index
+        ) => (
           <AnswerHighlight
-            key={`${region.page}-${index}`}
+            key={`${type}-${region.page}-${index}`}
             region={region}
             questionNumber={
               questionNumber
             }
+            type={type}
           />
         )
       )}
@@ -875,17 +1010,22 @@ function HighlightLayer({
 
 /*
 |--------------------------------------------------------------------------
-| SINGLE BOUNDING BOX
+| SINGLE HIGHLIGHT
 |--------------------------------------------------------------------------
+|
+| matched   = GREEN
+| unmatched = ORANGE
+|
 */
 
 function AnswerHighlight({
   region,
   questionNumber,
+  type,
 }: {
   region: AnswerRegion;
-
   questionNumber: string;
+  type: "matched" | "unmatched";
 }) {
   const [
     rawYMin,
@@ -894,134 +1034,170 @@ function AnswerHighlight({
     rawXMax,
   ] = region.box_2d;
 
-  /*
-   * Defensive clamping.
-   *
-   * Prevent bad model output
-   * from breaking CSS.
-   */
+  const yMin = clamp(rawYMin, 0, 1000);
+  const xMin = clamp(rawXMin, 0, 1000);
+  const yMax = clamp(rawYMax, yMin, 1000);
+  const xMax = clamp(rawXMax, xMin, 1000);
 
-  const yMin = clamp(
-    rawYMin,
-    0,
-    1000
-  );
+  const top = (yMin / 1000) * 100;
+  const left = (xMin / 1000) * 100;
+  const width = ((xMax - xMin) / 1000) * 100;
+  const height = ((yMax - yMin) / 1000) * 100;
 
-  const xMin = clamp(
-    rawXMin,
-    0,
-    1000
-  );
-
-  const yMax = clamp(
-    rawYMax,
-    yMin,
-    1000
-  );
-
-  const xMax = clamp(
-    rawXMax,
-    xMin,
-    1000
-  );
+  const isUnmatched = type === "unmatched";
 
   /*
-   * Gemini:
-   *
-   * 0 - 1000
-   *
-   * Convert to percentages.
+   * MATCHED ANSWER
+   * Green highlight
    */
+  if (!isUnmatched) {
+    return (
+      <>
+        {/* Question label */}
+        <div
+          className="
+            absolute
+            z-30
+            whitespace-nowrap
+            rounded-[6px]
+            bg-[#20b72b]
+            px-[9px]
+            py-[5px]
+            text-[11px]
+            font-bold
+            leading-none
+            text-white
+            shadow-sm
+          "
+          style={{
+            left: `${left}%`,
+            top: `max(0px, calc(${top}% - 25px))`,
+          }}
+        >
+          Q{questionNumber}
+        </div>
 
-  const top =
-    (yMin / 1000) * 100;
-
-  const left =
-    (xMin / 1000) * 100;
-
-  const width =
-    ((xMax - xMin) /
-      1000) *
-    100;
-
-  const height =
-    ((yMax - yMin) /
-      1000) *
-    100;
+        {/* Green answer box */}
+        <div
+          className="
+            absolute
+            z-20
+            rounded-[8px]
+            border-[2px]
+            border-[#20c532]
+            bg-[#38d84a]/10
+          "
+          style={{
+            top: `${top}%`,
+            left: `${left}%`,
+            width: `${width}%`,
+            height: `${height}%`,
+          }}
+        />
+      </>
+    );
+  }
 
   /*
-   * Debug this if highlight
-   * appears in wrong location.
+   * UNMATCHED ANSWER
+   * Red highlight
+   * Tooltip appears only on hover
    */
-
-  console.log(
-    "Highlight:",
-    {
-      questionNumber,
-      box: region.box_2d,
-      top,
-      left,
-      width,
-      height,
-    }
-  );
-
   return (
-    <>
-      {/* Green label */}
+    <div
+      className="
+        group
+        pointer-events-auto
+        absolute
+        z-30
+      "
+      style={{
+        top: `${top}%`,
+        left: `${left}%`,
+        width: `${width}%`,
+        height: `${height}%`,
+      }}
+    >
+      {/* Red unmatched highlight */}
       <div
         className="
           absolute
-          z-30
-          rounded-[5px]
-          bg-[#27b62c]
-          px-[7px]
-          py-[3px]
-          text-[9px]
-          font-bold
-          leading-none
-          text-white
-          shadow
-        "
-        style={{
-          left: `${left}%`,
-
-          top: `max(
-            0px,
-            calc(${top}% - 18px)
-          )`,
-        }}
-      >
-        {questionNumber
-          ? `Q${questionNumber}`
-          : "Answer"}
-      </div>
-
-      {/* Highlight box */}
-      <div
-        className="
-          absolute
-          z-20
-          rounded-[9px]
+          inset-0
+          cursor-help
+          rounded-[8px]
           border-[2px]
-          border-[#28c42d]
-          bg-[#46d34b]/15
-          shadow-[0_0_0_1px_rgba(255,255,255,0.35)]
+          border-[#ef4444]
+          bg-[#ef4444]/10
+          transition-all
+          duration-200
+
+          group-hover:border-[#dc2626]
+          group-hover:bg-[#ef4444]/20
+          group-hover:shadow-[0_0_0_2px_rgba(239,68,68,0.15)]
         "
-        style={{
-          top: `${top}%`,
-          left: `${left}%`,
-          width: `${width}%`,
-          height: `${height}%`,
-        }}
       />
-    </>
+
+      {/* Hover message */}
+      <div
+        className="
+          pointer-events-none
+          absolute
+          bottom-[calc(100%+8px)]
+          left-0
+          z-50
+          w-max
+          max-w-[250px]
+
+          translate-y-[4px]
+          rounded-[8px]
+          bg-[#dc2626]
+          px-[12px]
+          py-[8px]
+
+          text-[11px]
+          font-semibold
+          leading-[16px]
+          text-white
+
+          opacity-0
+          shadow-lg
+
+          transition-all
+          duration-150
+
+          group-hover:translate-y-0
+          group-hover:opacity-100
+        "
+      >
+        This answer doesn&apos;t match any question
+
+        {/* Tooltip arrow */}
+        <span
+          className="
+            absolute
+            left-[14px]
+            top-full
+
+            h-0
+            w-0
+
+            border-l-[6px]
+            border-r-[6px]
+            border-t-[6px]
+
+            border-l-transparent
+            border-r-transparent
+            border-t-[#dc2626]
+          "
+        />
+      </div>
+    </div>
   );
 }
 
 /*
 |--------------------------------------------------------------------------
-| COMMON SHELL
+| VIEWER SHELL
 |--------------------------------------------------------------------------
 */
 
@@ -1033,16 +1209,19 @@ function ViewerShell({
 }: {
   title: string;
 
-  toolbar: React.ReactNode;
+  toolbar:
+    React.ReactNode;
 
-  children: React.ReactNode;
+  children:
+    React.ReactNode;
 
   mobile: boolean;
 }) {
   return (
     <section
       className={`
-        flex min-h-0
+        flex
+        min-h-0
         flex-col
         overflow-hidden
         rounded-[12px]
@@ -1057,7 +1236,8 @@ function ViewerShell({
     >
       <header
         className="
-          flex min-h-[52px]
+          flex
+          min-h-[52px]
           shrink-0
           items-center
           justify-between
@@ -1077,7 +1257,8 @@ function ViewerShell({
 
         <div
           className="
-            flex items-center
+            flex
+            items-center
             gap-[8px]
           "
         >
@@ -1100,11 +1281,18 @@ function ViewerShell({
   );
 }
 
+/*
+|--------------------------------------------------------------------------
+| LOADING
+|--------------------------------------------------------------------------
+*/
+
 function ViewerLoading() {
   return (
     <div
       className="
-        flex min-h-[500px]
+        flex
+        min-h-[500px]
         items-center
         justify-center
         text-sm
@@ -1116,6 +1304,12 @@ function ViewerLoading() {
   );
 }
 
+/*
+|--------------------------------------------------------------------------
+| ERROR
+|--------------------------------------------------------------------------
+*/
+
 function ViewerError({
   message,
 }: {
@@ -1124,7 +1318,8 @@ function ViewerError({
   return (
     <div
       className="
-        flex min-h-[500px]
+        flex
+        min-h-[500px]
         flex-col
         items-center
         justify-center
@@ -1155,13 +1350,22 @@ function ViewerError({
   );
 }
 
+/*
+|--------------------------------------------------------------------------
+| HELPER
+|--------------------------------------------------------------------------
+*/
+
 function clamp(
   value: number,
   min: number,
   max: number
 ) {
   return Math.min(
-    Math.max(value, min),
+    Math.max(
+      value,
+      min
+    ),
     max
   );
 }

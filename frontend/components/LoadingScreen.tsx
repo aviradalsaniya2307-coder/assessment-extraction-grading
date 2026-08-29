@@ -34,19 +34,6 @@ export default function LoadingScreen() {
         >
           This may take a while
         </p>
-
-        <div
-          className="
-            mx-auto mt-[18px]
-            flex items-center
-            justify-center
-            gap-[6px]
-          "
-        >
-          <span className="processing-dot processing-dot-1" />
-          <span className="processing-dot processing-dot-2" />
-          <span className="processing-dot processing-dot-3" />
-        </div>
       </div>
     </main>
   );
