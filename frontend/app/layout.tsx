@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-
+import { Toaster } from "sonner";
 import "./globals.css";
 
 import { AssessmentProvider } from "@/context/AssessmentContext";
@@ -25,6 +25,11 @@ export default function RootLayout({
       <body className={inter.variable}>
         <AssessmentProvider>
           {children}
+          <Toaster
+            position="top-right"
+            richColors
+            closeButton
+          />
         </AssessmentProvider>
       </body>
     </html>
