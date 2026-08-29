@@ -225,8 +225,8 @@ I request structured output from the model so the backend can pass consistent qu
 
 ## Deployment
 
-The frontend is deployed on **Vercel** and the backend is deployed separately.
+The frontend and backend is deployed on **Vercel**.
 
 **Frontend:** `https://assessment-extraction-grading.vercel.app/`
 
-**Backend:** `https://assessment-extraction-grading.onrender.com/`
+**Backend:** `https://assessment-extraction-grading-3muu.vercel.app/`
