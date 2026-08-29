@@ -8,7 +8,7 @@ This project was developed for the **VedaAI Hiring Assignment – AI Assessment 
 
 **Live URL:** `https://assessment-extraction-grading.vercel.app/`
 
-**GitHub:** `ADD_YOUR_GITHUB_URL`
+**GitHub:** `https://github.com/aviradalsaniya2307-coder/assessment-extraction-grading`
 
 ## What it does
 
