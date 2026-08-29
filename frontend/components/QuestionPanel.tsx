@@ -23,6 +23,10 @@ interface Props {
     id: string
   ) => void;
 
+   onViewAnswer?: (
+    id: string
+  ) => void;
+
   mobile?: boolean;
 }
 
@@ -30,41 +34,54 @@ export default function QuestionPanel({
   data,
   selectedQuestionId,
   onSelectQuestion,
+  onViewAnswer,
   mobile = false,
 }: Props) {
-  const [expandedId, setExpandedId] =
-    useState<string | null>(
-      selectedQuestionId
-    );
+  const [
+    expandedId,
+    setExpandedId,
+  ] = useState<string | null>(
+    selectedQuestionId
+  );
 
-  const [expandAll, setExpandAll] =
-    useState(false);
+  const [
+    expandAll,
+    setExpandAll,
+  ] = useState(false);
 
   return (
     <section
       className={`
-        flex min-h-0
+        flex
+        min-h-0
         flex-col
         rounded-[16px]
         bg-[#f5f5f5]
 
         ${
           mobile
-            ? "h-full w-full"
+            ? "w-full"
             : "w-[48%] min-w-[410px]"
         }
       `}
     >
       <div
-        className="
+        className={`
           min-h-0
           flex-1
-          overflow-y-auto
+
+          ${
+            mobile
+              ? "overflow-visible"
+              : "overflow-y-auto"
+          }
+
           px-[14px]
           pb-[18px]
           pt-[14px]
-        "
+        `}
       >
+        {/* Assessment Summary */}
         {data.grading && (
           <div className="mb-[18px]">
             <AssessmentSummary
@@ -73,20 +90,25 @@ export default function QuestionPanel({
           </div>
         )}
 
+        {/* Heading */}
         <div
           className="
-            flex items-center
+            flex
+            items-center
             justify-between
+            gap-3
             px-[4px]
             pb-[14px]
           "
         >
           <h2
             className="
-              text-[16px]
+              min-w-0
+              text-[15px]
               font-semibold
               leading-[22px]
               text-[#262626]
+              md:text-[16px]
             "
           >
             Extracted Questions
@@ -105,6 +127,7 @@ export default function QuestionPanel({
                 )
               }
               className="
+                shrink-0
                 rounded-full
                 bg-white
                 px-[18px]
@@ -123,7 +146,8 @@ export default function QuestionPanel({
           )}
         </div>
 
-        <div className="space-y-[16px]">
+        {/* Questions */}
+        <div className="space-y-[14px] md:space-y-[16px]">
           {data.questions.map(
             (question) => {
               const mapping =
@@ -172,6 +196,15 @@ export default function QuestionPanel({
                   }
                   selected={selected}
                   expanded={expanded}
+                  mobile={mobile}
+                  onViewAnswer={
+    onViewAnswer
+      ? () =>
+          onViewAnswer(
+            question.id
+          )
+      : undefined
+  }
                   onClick={() => {
                     onSelectQuestion(
                       question.id
@@ -179,6 +212,7 @@ export default function QuestionPanel({
 
                     if (expandAll) {
                       setExpandAll(false);
+
                       setExpandedId(
                         question.id
                       );
@@ -206,11 +240,13 @@ function QuestionItem({
   question,
   status,
   awardedMarks,
-  maxMarks,
+  maxMarks, 
   feedback,
   selected,
   expanded,
+  mobile,
   onClick,
+  onViewAnswer
 }: {
   question: Question;
 
@@ -226,8 +262,10 @@ function QuestionItem({
 
   selected: boolean;
   expanded: boolean;
+  mobile: boolean;
 
   onClick: () => void;
+  onViewAnswer?: () => void;
 }) {
   const markText =
     awardedMarks !== null &&
@@ -256,7 +294,7 @@ function QuestionItem({
         duration-200
 
         ${
-          selected
+          selected && !mobile
             ? "ring-2 ring-[#ff663f]"
             : ""
         }
@@ -266,127 +304,190 @@ function QuestionItem({
         type="button"
         onClick={onClick}
         className="
-          flex w-full
-          items-start
-          gap-[16px]
+          w-full
           px-[16px]
-          py-[17px]
+          py-[16px]
           text-left
+          md:px-[16px]
+          md:py-[17px]
         "
       >
-        <div
-          className={`
-            flex
-            h-[36px]
-            min-w-[36px]
-            shrink-0
-            items-center
-            justify-center
-            rounded-full
-            px-[5px]
-            text-[14px]
-            font-bold
-            text-white
-
-            ${
-              selected
-                ? "bg-[#ff653e]"
-                : "bg-[#595959]"
-            }
-          `}
-        >
-          {question.number}
-        </div>
-
+        {/* Top row */}
         <div
           className="
             flex
-            min-h-[36px]
+            items-start
+            justify-between
+            gap-3
+          "
+        >
+          {/* Question number */}
+          <div
+            className={`
+              flex
+              h-[36px]
+              min-w-[36px]
+              shrink-0
+              items-center
+              justify-center
+              rounded-full
+              px-[5px]
+              text-[14px]
+              font-bold
+              text-white
+
+              ${
+                selected && !mobile
+                  ? "bg-[#ff653e]"
+                  : "bg-[#595959]"
+              }
+            `}
+          >
+            {question.number}
+          </div>
+
+          {/* Marks + chevron */}
+          <div
+            className="
+              ml-auto
+              flex
+              shrink-0
+              items-center
+              gap-2
+            "
+          >
+            <div
+              className={`
+                shrink-0
+                rounded-full
+                px-[13px]
+                py-[6px]
+                text-[14px]
+                font-semibold
+                leading-[18px]
+                ${markColor}
+              `}
+            >
+              {markText}
+            </div>
+
+            <span
+              className="
+                flex
+                h-[36px]
+                w-[36px]
+                shrink-0
+                items-center
+                justify-center
+                rounded-[9px]
+                bg-[#f7f7f7]
+                text-[#555]
+              "
+            >
+              {expanded ? (
+                <ChevronUp
+                  size={18}
+                />
+              ) : (
+                <ChevronDown
+                  size={18}
+                />
+              )}
+            </span>
+          </div>
+        </div>
+
+        {/* Question text */}
+        <div
+          className="
+            mt-[16px]
             min-w-0
-            flex-1
-            items-center
           "
         >
           <p
             className="
-              text-[16px]
+              break-words
+              text-[15px]
               font-normal
-              leading-[23px]
+              leading-[22px]
               text-[#303030]
+              md:text-[16px]
+              md:leading-[23px]
             "
           >
             {question.text}
           </p>
         </div>
-
-        <div
-          className={`
-            mt-[3px]
-            shrink-0
-            rounded-full
-            px-[13px]
-            py-[6px]
-            text-[14px]
-            font-semibold
-            leading-[18px]
-            ${markColor}
-          `}
-        >
-          {markText}
-        </div>
-
-        <span
-          className="
-            mt-[8px]
-            shrink-0
-            text-[#555]
-          "
-        >
-          {expanded ? (
-            <ChevronUp
-              size={18}
-            />
-          ) : (
-            <ChevronDown
-              size={18}
-            />
-          )}
-        </span>
       </button>
 
-      {expanded && feedback && (
-        <div
+      {/* AI Feedback */}
+      {/* AI Feedback */}
+{expanded && feedback && (
+  <div
+    className="
+      mx-[14px]
+      mb-[14px]
+      rounded-[14px]
+      bg-[#f5f5f5]
+      px-[18px]
+      py-[17px]
+      md:mx-[16px]
+      md:mb-[16px]
+      md:px-[24px]
+      md:py-[19px]
+    "
+  >
+    <p
+      className="
+        text-[15px]
+        font-semibold
+        text-[#333]
+      "
+    >
+      AI Feedback
+    </p>
+
+    <p
+      className="
+        mt-[12px]
+        text-[14px]
+        leading-[21px]
+        text-[#444]
+      "
+    >
+      {feedback}
+    </p>
+
+    {/* Mobile only - View Answer */}
+    {mobile &&
+      status !== "unanswered" &&
+      onViewAnswer && (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onViewAnswer();
+          }}
           className="
-            mx-[16px]
-            mb-[16px]
-            rounded-[14px]
-            bg-[#f5f5f5]
-            px-[24px]
-            py-[19px]
+            mt-[14px]
+            rounded-full
+            bg-[#333333]
+            px-[18px]
+            py-[10px]
+            text-[13px]
+            font-semibold
+            text-white
+            transition
+            hover:bg-[#222222]
           "
         >
-          <p
-            className="
-              text-[15px]
-              font-semibold
-              text-[#333]
-            "
-          >
-            AI Feedback
-          </p>
-
-          <p
-            className="
-              mt-[12px]
-              text-[14px]
-              leading-[21px]
-              text-[#444]
-            "
-          >
-            {feedback}
-          </p>
-        </div>
+          View Answer
+        </button>
       )}
+  </div>
+)}
+
+      
     </div>
   );
 }

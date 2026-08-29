@@ -53,8 +53,8 @@ interface Props {
   data: AssessmentData;
   file: File;
   selectedQuestionId:
-    | string
-    | null;
+  | string
+  | null;
   mobile?: boolean;
 }
 
@@ -75,7 +75,7 @@ export default function AnswerSheetViewer({
 
   const isPdf =
     file.type ===
-      "application/pdf" ||
+    "application/pdf" ||
     fileName.endsWith(".pdf");
 
   const isImage =
@@ -309,7 +309,7 @@ function PdfViewer({
     scale,
     setScale,
   ] = useState(
-    mobile ? 0.7 : 1.05
+    mobile ? 0.5 : 1.05
   );
 
   const [
@@ -424,7 +424,7 @@ function PdfViewer({
                     Math.max(
                       0.5,
                       value -
-                        0.1
+                      0.1
                     )
                 )
               }
@@ -465,7 +465,7 @@ function PdfViewer({
                     Math.min(
                       2,
                       value +
-                        0.1
+                      0.1
                     )
                 )
               }
@@ -546,7 +546,7 @@ function PdfViewer({
               disabled={
                 !numPages ||
                 pageNumber >=
-                  numPages
+                numPages
               }
               onClick={() =>
                 setPageNumber(
@@ -650,7 +650,7 @@ function PdfViewer({
 
               {questionNumber &&
                 currentSelectedRegions.length >
-                  0 && (
+                0 && (
                   <HighlightLayer
                     regions={
                       currentSelectedRegions
@@ -668,14 +668,14 @@ function PdfViewer({
 
               {currentUnmatchedRegions.length >
                 0 && (
-                <HighlightLayer
-                  regions={
-                    currentUnmatchedRegions
-                  }
-                  questionNumber=""
-                  type="unmatched"
-                />
-              )}
+                  <HighlightLayer
+                    regions={
+                      currentUnmatchedRegions
+                    }
+                    questionNumber=""
+                    type="unmatched"
+                  />
+                )}
             </div>
           </Document>
         </div>
@@ -918,7 +918,7 @@ function ImageViewer({
             {naturalWidth >
               0 &&
               naturalHeight >
-                0 && (
+              0 && (
                 <>
                   {/* =============================== */}
                   {/* GREEN SELECTED ANSWER */}
@@ -926,7 +926,7 @@ function ImageViewer({
 
                   {questionNumber &&
                     selectedRegions.length >
-                      0 && (
+                    0 && (
                       <HighlightLayer
                         regions={
                           selectedRegions
@@ -944,14 +944,14 @@ function ImageViewer({
 
                   {unmatchedRegions.length >
                     0 && (
-                    <HighlightLayer
-                      regions={
-                        unmatchedRegions
-                      }
-                      questionNumber=""
-                      type="unmatched"
-                    />
-                  )}
+                      <HighlightLayer
+                        regions={
+                          unmatchedRegions
+                        }
+                        questionNumber=""
+                        type="unmatched"
+                      />
+                    )}
                 </>
               )}
           </div>
@@ -977,8 +977,8 @@ function HighlightLayer({
   questionNumber: string;
 
   type:
-    | "matched"
-    | "unmatched";
+  | "matched"
+  | "unmatched";
 }) {
   return (
     <div
@@ -1045,6 +1045,7 @@ function AnswerHighlight({
   const height = ((yMax - yMin) / 1000) * 100;
 
   const isUnmatched = type === "unmatched";
+  const [showTooltip, setShowTooltip] = useState(false);
 
   /*
    * MATCHED ANSWER
@@ -1105,90 +1106,82 @@ function AnswerHighlight({
    */
   return (
     <div
-      className="
-        group
-        pointer-events-auto
-        absolute
-        z-30
-      "
+      className="group pointer-events-auto absolute z-30"
       style={{
         top: `${top}%`,
         left: `${left}%`,
         width: `${width}%`,
         height: `${height}%`,
       }}
+      onClick={() => {
+        setShowTooltip((prev) => !prev);
+      }}
     >
-      {/* Red unmatched highlight */}
       <div
         className="
-          absolute
-          inset-0
-          cursor-help
-          rounded-[8px]
-          border-[2px]
-          border-[#ef4444]
-          bg-[#ef4444]/10
-          transition-all
-          duration-200
-
-          group-hover:border-[#dc2626]
-          group-hover:bg-[#ef4444]/20
-          group-hover:shadow-[0_0_0_2px_rgba(239,68,68,0.15)]
-        "
+        absolute
+        inset-0
+        cursor-help
+        rounded-[8px]
+        border-[2px]
+        border-[#ef4444]
+        bg-[#ef4444]/10
+        transition-all
+        duration-200
+        group-hover:border-[#dc2626]
+        group-hover:bg-[#ef4444]/20
+      "
       />
 
-      {/* Hover message */}
       <div
-        className="
-          pointer-events-none
-          absolute
-          bottom-[calc(100%+8px)]
-          left-0
-          z-50
-          w-max
-          max-w-[250px]
+        className={`
+        pointer-events-none
+        absolute
+        bottom-[calc(100%+8px)]
+        left-0
+        z-50
+        w-max
+        max-w-[250px]
+        rounded-[8px]
+        bg-[#dc2626]
+        px-[12px]
+        py-[8px]
+        text-[11px]
+        font-semibold
+        leading-[16px]
+        text-white
+        shadow-lg
+        transition-all
+        duration-150
 
-          translate-y-[4px]
-          rounded-[8px]
-          bg-[#dc2626]
-          px-[12px]
-          py-[8px]
+        opacity-0
+        translate-y-[4px]
 
-          text-[11px]
-          font-semibold
-          leading-[16px]
-          text-white
+        group-hover:opacity-100
+        group-hover:translate-y-0
 
-          opacity-0
-          shadow-lg
-
-          transition-all
-          duration-150
-
-          group-hover:translate-y-0
-          group-hover:opacity-100
-        "
+        ${showTooltip
+            ? "opacity-100 translate-y-0"
+            : ""
+          }
+      `}
       >
         This answer doesn&apos;t match any question
 
-        {/* Tooltip arrow */}
         <span
           className="
-            absolute
-            left-[14px]
-            top-full
-
-            h-0
-            w-0
-
-            border-l-[6px]
-            border-r-[6px]
-            border-t-[6px]
-
-            border-l-transparent
-            border-r-transparent
-            border-t-[#dc2626]
-          "
+          absolute
+          left-[14px]
+          top-full
+          h-0
+          w-0
+          border-l-[6px]
+          border-r-[6px]
+          border-t-[6px]
+          border-l-transparent
+          border-r-transparent
+          border-t-[#dc2626]
+        "
         />
       </div>
     </div>
@@ -1210,10 +1203,10 @@ function ViewerShell({
   title: string;
 
   toolbar:
-    React.ReactNode;
+  React.ReactNode;
 
   children:
-    React.ReactNode;
+  React.ReactNode;
 
   mobile: boolean;
 }) {
@@ -1227,33 +1220,38 @@ function ViewerShell({
         rounded-[12px]
         bg-[#3d3d3d]
 
-        ${
-          mobile
-            ? "h-full w-full"
-            : "flex-1"
+        ${mobile
+          ? "h-full w-full"
+          : "flex-1"
         }
       `}
     >
       <header
-        className="
-          flex
-          min-h-[52px]
-          shrink-0
-          items-center
-          justify-between
-          bg-[#313131]
-          px-[14px]
-          text-white
-        "
+        className={`
+    flex
+    min-h-[52px]
+    shrink-0
+    items-center
+    bg-[#313131]
+    px-[14px]
+    text-white
+
+    ${mobile
+            ? "justify-between"
+            : "justify-between"
+          }
+  `}
       >
-        <p
-          className="
-            text-[12px]
-            font-medium
-          "
-        >
-          {title}
-        </p>
+        {!mobile && (
+          <p
+            className="
+      text-[12px]
+      font-medium
+    "
+          >
+            {title}
+          </p>
+        )}
 
         <div
           className="
