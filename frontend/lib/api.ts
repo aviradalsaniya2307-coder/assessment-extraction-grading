@@ -59,6 +59,12 @@ export async function processAssessment(
           "The uploaded file is too large. Please upload files smaller than 10MB."
         );
 
+      case 422:
+        throw new Error(
+          data?.message ??
+          "The uploaded documents could not be recognized as a valid assessment."
+        );
+
       case 500:
         throw new Error(
           data?.message ??

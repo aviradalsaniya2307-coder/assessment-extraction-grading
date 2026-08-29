@@ -19,6 +19,33 @@ export async function processAssessment(req: Request, res: Response) {
 
     const questionResult = await extractQuestions(questionPaper);
     const answerResult = await extractAnswers(answerSheet);
+    if (!questionResult.questions?.length && !answerResult.answers?.length) {
+      return res.status(422).json({
+        success: false,
+        code: "INVALID_ASSESSMENT_DOCUMENTS",
+        message:
+          "No questions or handwritten answers were detected. Please upload a valid question paper and answer sheet.",
+      });
+    }
+
+    if (!questionResult.questions?.length) {
+      return res.status(422).json({
+        success: false,
+        code: "NO_QUESTIONS_FOUND",
+        message:
+          "No questions were detected in the question paper. Please upload a valid question paper.",
+      });
+    }
+
+    if (!answerResult.answers?.length) {
+      return res.status(422).json({
+        success: false,
+        code: "NO_ANSWERS_FOUND",
+        message:
+          "No handwritten answers were detected in the answer sheet. Please upload a valid answer sheet.",
+      });
+    }
+
     const mappingResult = await mapAnswers(questionResult.questions, answerResult.answers);
 
     let gradingResult = null;
