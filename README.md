@@ -2,7 +2,6 @@
 
 An AI-powered web application that allows teachers to upload a **question paper** and a **student's handwritten answer sheet**, automatically extract and map answers to questions, highlight the exact handwritten answer regions, and generate AI-assisted grading and feedback.
 
-This project was developed for the **VedaAI Hiring Assignment – AI Assessment Extraction & Answer Mapping**.
 
 ## Live Demo
 
